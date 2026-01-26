@@ -10,136 +10,170 @@ function SignUp() {
     const [houseNo, setHouseNo] = useState('');
     const [area, setArea] = useState('');
     const [city, setCity] = useState('');
-    const [fullName, setFullName] = useState(''); // Add fullName state
+    const [fullName, setFullName] = useState('');
+
     const navigate = useNavigate();
 
-    const handleSubmit = (event) => {
-        event.preventDefault();
-        const address = { houseNo, area, city };
-        const userData = { email, username, password, phoneNumber, fullName, address }; // Include fullName in data object
-        axios
-            .post('http://localhost:3001/register', userData)
+    const handleSubmit = (e) => {
+        e.preventDefault();
+
+        const userData = {
+            email,
+            username,
+            password,
+            phoneNumber,
+            fullName,
+            address: { houseNo, area, city }
+        };
+
+        axios.post('http://localhost:3001/register', userData)
             .then(() => {
-                alert('Registration Successful');
-                resetForm();
+                alert('Registration Successful 🎉');
                 navigate('/login');
             })
-            .catch((error) => {
-                console.log('Unable to register user', error);
+            .catch(err => {
+                console.error(err);
+                alert('Registration failed');
             });
     };
 
-    const resetForm = () => {
-        setEmail('');
-        setUsername('');
-        setPassword('');
-        setPhoneNumber('');
-        setFullName(''); // Reset fullName state
-        setHouseNo('');
-        setArea('');
-        setCity('');
-    };
-
     return (
-        <div className='min-h-screen flex items-center justify-center bg-gray-900 text-white'>
-            <div className='w-full max-w-md bg-gray-800 p-8 rounded-lg shadow-lg'>
-                <h2 className='text-3xl font-semibold text-center text-teal-400 mb-6'>Sign Up</h2>
-                <form onSubmit={handleSubmit}>
-                    <div className='mb-4'>
-                        <label className='block text-sm font-medium'>Full Name</label>
+        <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-900 via-gray-800 to-black text-white px-4">
+            
+            <div className="w-full max-w-lg bg-gray-800/90 backdrop-blur-md p-8 rounded-2xl shadow-2xl border border-gray-700">
+                
+                {/* HEADER */}
+                <h2 className="text-3xl font-bold text-center text-teal-400 mb-2">
+                    Create Account
+                </h2>
+                <p className="text-center text-gray-400 mb-6 text-sm">
+                    Join TastyTracks and start ordering delicious food 🍽️
+                </p>
+
+                <form onSubmit={handleSubmit} className="space-y-5">
+
+                    {/* PERSONAL INFO */}
+                    <div className="bg-gray-900 p-4 rounded-xl border border-gray-700">
+                        <h3 className="text-sm font-semibold text-teal-300 mb-3">
+                            Personal Information
+                        </h3>
+
                         <input
-                            className='w-full mt-1 p-2 bg-gray-700 rounded-lg focus:ring-2 focus:ring-teal-500 focus:outline-none'
-                            type='text'
-                            placeholder='Full Name'
+                            className="input-field"
+                            type="text"
+                            placeholder="Full Name"
                             value={fullName}
                             onChange={(e) => setFullName(e.target.value)}
                             required
                         />
-                    </div>
-                    <div className='mb-4'>
-                        <label className='block text-sm font-medium'>Email</label>
+
                         <input
-                            className='w-full mt-1 p-2 bg-gray-700 rounded-lg focus:ring-2 focus:ring-teal-500 focus:outline-none'
-                            type='email'
-                            placeholder='Email'
+                            className="input-field mt-3"
+                            type="email"
+                            placeholder="Email Address"
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
                             required
                         />
-                    </div>
-                    <div className='mb-4'>
-                        <label className='block text-sm font-medium'>Username</label>
+
                         <input
-                            className='w-full mt-1 p-2 bg-gray-700 rounded-lg focus:ring-2 focus:ring-teal-500 focus:outline-none'
-                            type='text'
-                            placeholder='Username'
+                            className="input-field mt-3"
+                            type="text"
+                            placeholder="Username"
                             value={username}
                             onChange={(e) => setUsername(e.target.value)}
                             required
                         />
-                    </div>
-                    <div className='mb-4'>
-                        <label className='block text-sm font-medium'>Password</label>
+
                         <input
-                            className='w-full mt-1 p-2 bg-gray-700 rounded-lg focus:ring-2 focus:ring-teal-500 focus:outline-none'
-                            type='password'
-                            placeholder='Password'
+                            className="input-field mt-3"
+                            type="password"
+                            placeholder="Password"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                             required
                         />
-                    </div>
-                    <div className='mb-4'>
-                        <label className='block text-sm font-medium'>Phone Number</label>
+
                         <input
-                            className='w-full mt-1 p-2 bg-gray-700 rounded-lg focus:ring-2 focus:ring-teal-500 focus:outline-none'
-                            type='text'
-                            placeholder='Phone Number'
+                            className="input-field mt-3"
+                            type="text"
+                            placeholder="Phone Number"
                             value={phoneNumber}
                             onChange={(e) => setPhoneNumber(e.target.value)}
                             required
                         />
                     </div>
-                    <div className='mb-4'>
-                        <label className='block text-sm font-medium'>House No.</label>
+
+                    {/* ADDRESS INFO */}
+                    <div className="bg-gray-900 p-4 rounded-xl border border-gray-700">
+                        <h3 className="text-sm font-semibold text-teal-300 mb-3">
+                            Delivery Address
+                        </h3>
+
                         <input
-                            className='w-full mt-1 p-2 bg-gray-700 rounded-lg focus:ring-2 focus:ring-teal-500 focus:outline-none'
-                            type='text'
-                            placeholder='House No.'
+                            className="input-field"
+                            type="text"
+                            placeholder="House No"
                             value={houseNo}
                             onChange={(e) => setHouseNo(e.target.value)}
                             required
                         />
-                    </div>
-                    <div className='mb-4'>
-                        <label className='block text-sm font-medium'>Area</label>
+
                         <input
-                            className='w-full mt-1 p-2 bg-gray-700 rounded-lg focus:ring-2 focus:ring-teal-500 focus:outline-none'
-                            type='text'
-                            placeholder='Area'
+                            className="input-field mt-3"
+                            type="text"
+                            placeholder="Area"
                             value={area}
                             onChange={(e) => setArea(e.target.value)}
                             required
                         />
-                    </div>
-                    <div className='mb-4'>
-                        <label className='block text-sm font-medium'>City</label>
+
                         <input
-                            className='w-full mt-1 p-2 bg-gray-700 rounded-lg focus:ring-2 focus:ring-teal-500 focus:outline-none'
-                            type='text'
-                            placeholder='City'
+                            className="input-field mt-3"
+                            type="text"
+                            placeholder="City"
                             value={city}
                             onChange={(e) => setCity(e.target.value)}
                             required
                         />
                     </div>
-                    <div className='flex justify-center'>
-                        <button className='w-full p-3 bg-teal-500 hover:bg-teal-600 text-white font-semibold rounded-lg transition duration-300'>
-                            Sign Up
-                        </button>
-                    </div>
+
+                    {/* SUBMIT */}
+                    <button
+                        type="submit"
+                        className="w-full bg-teal-600 hover:bg-teal-700 p-3 rounded-xl font-semibold transition shadow-lg"
+                    >
+                        Create Account
+                    </button>
+
+                    <p className="text-center text-sm text-gray-400">
+                        Already have an account?{' '}
+                        <span
+                            onClick={() => navigate('/login')}
+                            className="text-teal-400 cursor-pointer hover:underline"
+                        >
+                            Login
+                        </span>
+                    </p>
                 </form>
             </div>
+
+            {/* Tailwind helper */}
+            <style>{`
+                .input-field {
+                    width: 100%;
+                    padding: 0.6rem;
+                    background-color: #374151;
+                    border-radius: 0.75rem;
+                    outline: none;
+                    color: white;
+                    border: 1px solid #4b5563;
+                }
+                .input-field:focus {
+                    border-color: #14b8a6;
+                    box-shadow: 0 0 0 1px #14b8a6;
+                }
+            `}</style>
         </div>
     );
 }

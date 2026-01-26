@@ -1,31 +1,27 @@
 const { v4: uuidv4 } = require('uuid');
 const mongoose = require('mongoose');
 
-const userSchema = new mongoose.Schema({ 
+const userSchema = new mongoose.Schema({
     userId: {
         type: String,
-        default: function() {
-            return uuidv4(); // Generate a new UUID
-        },
-        unique: true // Ensure the userId is unique
+        default: uuidv4,
+        unique: true
     },
     email: { type: String, required: true },
     username: { type: String, required: true, unique: true },
     password: { type: String, required: true },
-    fullName: { type: String, required: true }, // New field for full name
+    fullName: { type: String, required: true },
     phoneNumber: { type: String, required: true },
     address: {
         houseNo: { type: String, required: true },
         area: { type: String, required: true },
         city: { type: String, required: true }
     },
-    state: {
+    role: {
         type: String,
-        default: 'Bangladesh',
-        required: true
+        enum: ['user', 'admin'],
+        default: 'user'
     }
 });
 
-const User = mongoose.model('User', userSchema);
-
-module.exports = User;
+module.exports = mongoose.model('User', userSchema);

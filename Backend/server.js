@@ -1,4 +1,6 @@
 
+require('dotenv').config();
+
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
@@ -6,21 +8,23 @@ const bodyParser = require('body-parser');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const User = require('./models/userModel');
+const Cart = require('./models/cartModel');
+const Order = require('./models/orderModel');
 
-const SECRET_KEY = 'super-secret-key';
+const PORT = process.env.PORT || 3001;
+const SECRET_KEY = process.env.JWT_SECRET;
 
 // Connect to express app
 const app = express();
 
 // Connect to MongoDB
-const dbURI = 'mongodb+srv://root:1234@cluster30.ognps4e.mongodb.net/UsersDB?retryWrites=true&w=majority&appName=CLuster30';
-mongoose.connect(dbURI, {
+mongoose.connect(process.env.MONGO_URI, {
     useNewUrlParser: true, 
     useUnifiedTopology: true
 })
 .then(() => {
-    app.listen(3001, () => {
-        console.log('Server connected to port 3001 and MongoDb');
+    app.listen(PORT, () => {
+        console.log('Server connected to port ${PORT} and MongoDb');
     });
 })
 .catch((error) => {
@@ -30,6 +34,7 @@ mongoose.connect(dbURI, {
 // Middleware
 app.use(bodyParser.json());
 app.use(cors());
+app.use(express.json());
 
 // Middleware to authenticate token
 const authenticateToken = (req, res, next) => {
@@ -43,6 +48,15 @@ const authenticateToken = (req, res, next) => {
         next();
     });
 };
+
+const adminOnly = (req, res, next) => {
+    if (req.user.role !== 'admin') {
+        return res.status(403).json({ message: 'Admin access only' });
+    }
+    next();
+};
+
+
 
 // Define FoodItem Schema and Model
 const foodItemSchema = new mongoose.Schema({
@@ -255,7 +269,7 @@ const upload = multer({
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Modify the food item POST route to handle file uploads
-app.post('/food-items', authenticateToken, upload.single('image'), async (req, res) => {
+app.post('/food-items', authenticateToken, adminOnly, upload.single('image'), async (req, res) => {
     try {
         const { name, description, price, category } = req.body;
 
@@ -286,7 +300,7 @@ app.post('/food-items', authenticateToken, upload.single('image'), async (req, r
 });
 
 // Modify the food item PUT route to handle file uploads
-app.put('/food-items/:id', authenticateToken, upload.single('image'), async (req, res) => {
+app.put('/food-items/:id', authenticateToken, adminOnly, upload.single('image'), async (req, res) => {
     try {
         const { id } = req.params;
         const { name, description, price, category, isAvailable } = req.body;
@@ -334,8 +348,32 @@ app.put('/food-items/:id', authenticateToken, upload.single('image'), async (req
     }
 });
 
+// ADMIN LOGIN
+app.post('/admin/login', async (req, res) => {
+    const { username, password } = req.body;
+
+    const admin = await User.findOne({ username, role: 'admin' });
+    if (!admin) {
+        return res.status(403).json({ error: 'Admin only login' });
+    }
+
+    const isMatch = await bcrypt.compare(password, admin.password);
+    if (!isMatch) {
+        return res.status(401).json({ error: 'Invalid credentials' });
+    }
+
+    const token = jwt.sign(
+        { userId: admin._id, role: 'admin' },
+        SECRET_KEY,
+        { expiresIn: '1h' }
+    );
+
+    res.json({ token });
+});
+
+
 // Modify the DELETE route to also delete the image file
-app.delete('/food-items/:id', authenticateToken, async (req, res) => {
+app.delete('/food-items/:id', authenticateToken, adminOnly, async (req, res) => {
     try {
         const { id } = req.params;
         const foodItem = await FoodItem.findById(id);
@@ -362,3 +400,139 @@ app.delete('/food-items/:id', authenticateToken, async (req, res) => {
         res.status(500).json({ error: 'Error deleting food item' });
     }
 });
+
+// ===== CART ROUTES =====
+
+// ADD TO CART
+app.post('/cart/add', authenticateToken, async (req, res) => {
+    const { foodId, name, price, image } = req.body;
+    const userId = req.user.userId;
+
+    let cart = await Cart.findOne({ userId });
+    if (!cart) {
+        cart = new Cart({ userId, items: [] });
+    }
+
+    const itemIndex = cart.items.findIndex(
+        item => item.foodId.toString() === foodId
+    );
+
+    if (itemIndex > -1) {
+        cart.items[itemIndex].quantity += 1;
+    } else {
+        cart.items.push({ foodId, name, price, image, quantity: 1 });
+    }
+
+    await cart.save();
+    res.json(cart);
+});
+
+// GET CART
+app.get('/cart', authenticateToken, async (req, res) => {
+    const cart = await Cart.findOne({ userId: req.user.userId });
+    res.json(cart || { items: [] });
+});
+
+// REMOVE ITEM
+app.delete('/cart/remove/:foodId', authenticateToken, async (req, res) => {
+    const cart = await Cart.findOne({ userId: req.user.userId });
+    if (!cart) return res.json({ items: [] });
+
+    cart.items = cart.items.filter(
+        item => item.foodId.toString() !== req.params.foodId
+    );
+
+    await cart.save();
+    res.json(cart);
+});
+
+app.delete('/cart/clear', authenticateToken, async (req, res) => {
+    const cart = await Cart.findOne({ userId: req.user.userId });
+    if (!cart) return res.json({ message: 'Cart already empty' });
+
+    cart.items = [];
+    await cart.save();
+
+    res.json({ message: 'Cart cleared' });
+});
+
+
+app.post('/orders', authenticateToken, async (req, res) => {
+    try {
+        const { items, address, description, paymentMethod } = req.body;
+
+        if (!items || items.length === 0) {
+            return res.status(400).json({ error: 'No items to order' });
+        }
+
+        if (!address) {
+            return res.status(400).json({ error: 'Address is required' });
+        }
+
+        const total = items.reduce(
+            (sum, item) => sum + item.price * item.quantity,
+            0
+        );
+
+        const order = new Order({
+            userId: req.user.userId,
+            userEmail: req.user.email,
+            items,
+            address,
+            description,
+            paymentMethod,
+            total
+        });
+
+        await order.save();
+
+        res.status(201).json({
+            message: 'Order placed successfully',
+            order
+        });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Failed to place order' });
+    }
+});
+
+app.get('/orders', authenticateToken, async (req, res) => {
+    try {
+        const orders = await Order.find({ userId: req.user.userId })
+            .sort({ createdAt: -1 });
+
+        res.json(orders);
+    } catch (error) {
+        res.status(500).json({ error: 'Failed to fetch orders' });
+    }
+});
+
+
+app.get('/admin/orders', authenticateToken, adminOnly, async (req, res) => {
+    try {
+        const orders = await Order.find()
+            .sort({ createdAt: -1 });
+
+        res.json(orders);
+    } catch (error) {
+        res.status(500).json({ error: 'Failed to fetch orders' });
+    }
+});
+
+app.put('/admin/orders/:id/status', authenticateToken, adminOnly, async (req, res) => {
+    const { status } = req.body;
+
+    if (!['Pending', 'Delivered', 'Completed'].includes(status)) {
+        return res.status(400).json({ message: 'Invalid status' });
+    }
+
+    const order = await Order.findByIdAndUpdate(
+        req.params.id,
+        { status },
+        { new: true }
+    );
+
+    res.json(order);
+});
+
+

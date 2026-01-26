@@ -24,18 +24,79 @@ function Home() {
         }
     };
 
-    const categories = ['All', 'Appetizer', 'Main Course', 'Dessert', 'Beverage'];
+    /* ================= ADD TO CART ================= */
+    const addToCart = async (item) => {
+        const token = localStorage.getItem('token');
+        if (!token) {
+            alert('Please login first to add items to cart');
+            return;
+        }
 
-    const filteredItems = selectedCategory === 'All' 
-        ? foodItems 
-        : foodItems.filter(item => item.category === selectedCategory);
+        try {
+            await axios.post(
+                'http://localhost:3001/cart/add',
+                {
+                    foodId: item._id,
+                    name: item.name,
+                    price: item.price,
+                    image: item.image
+                },
+                {
+                    headers: {
+                        Authorization: `Bearer ${token}`
+                    }
+                }
+            );
+
+            alert('Added to cart 🛒');
+        } catch (error) {
+            console.error('Add to cart error:', error);
+            alert('Failed to add to cart');
+        }
+    };
+
+    /* ================= BUY NOW ================= */
+    const buyNow = (item) => {
+    const token = localStorage.getItem('token');
+    if (!token) {
+        alert('Please login first to buy');
+        return;
+    }
+
+    // ✅ ALWAYS SAVE AS checkoutCart (ARRAY)
+    localStorage.setItem(
+        'checkoutCart',
+        JSON.stringify([
+            {
+                foodId: item._id,
+                name: item.name,
+                price: Number(item.price), // ensure number
+                image: item.image,
+                quantity: 1 // 🔴 REQUIRED
+            }
+        ])
+    );
+
+    // ✅ GO TO CHECKOUT
+    window.location.href = '/checkout';
+};
+
+
+    const categories = ['All', 'Appetizer', 'Special Foods', 'Dessert', 'Beverage'];
+
+    const filteredItems =
+        selectedCategory === 'All'
+            ? foodItems
+            : foodItems.filter(item => item.category === selectedCategory);
 
     return (
         <div className="w-full min-h-screen bg-[#1a1a1a] text-white p-6">
             <div className="max-w-6xl mx-auto">
-                <h1 className="text-4xl font-bold text-center mb-8 text-teal-400">TastyTracks Menu</h1>
+                <h1 className="text-4xl font-bold text-center mb-8 text-teal-400">
+                    TastyTracks Menu
+                </h1>
 
-                {/* Category Filter */}
+                {/* CATEGORY FILTER */}
                 <div className="flex justify-center mb-8">
                     <div className="flex flex-wrap gap-2">
                         {categories.map(category => (
@@ -54,7 +115,7 @@ function Home() {
                     </div>
                 </div>
 
-                {/* Food Items Grid */}
+                {/* FOOD GRID */}
                 {loading ? (
                     <div className="flex justify-center items-center h-64">
                         <p className="text-xl">Loading menu items...</p>
@@ -79,17 +140,41 @@ function Home() {
                                     alt={item.name}
                                     className="w-full h-48 object-cover"
                                 />
+
                                 <div className="p-4">
                                     <div className="flex justify-between items-start">
-                                        <h3 className="text-xl font-semibold text-teal-400">{item.name}</h3>
+                                        <h3 className="text-xl font-semibold text-teal-400">
+                                            {item.name}
+                                        </h3>
                                         <span className="bg-teal-600 text-white px-2 py-1 rounded-full text-sm">
-                                            ${item.price.toFixed(2)}
+                                            ৳ {item.price.toFixed(2)}
                                         </span>
                                     </div>
+
                                     <span className="inline-block bg-gray-700 text-gray-300 rounded-full px-3 py-1 text-xs mt-2">
                                         {item.category}
                                     </span>
-                                    <p className="mt-2 text-gray-300">{item.description}</p>
+
+                                    <p className="mt-2 text-gray-300">
+                                        {item.description}
+                                    </p>
+
+                                    {/* ACTION BUTTONS */}
+                                    <div className="mt-4 flex flex-col gap-2">
+                                        <button
+                                            onClick={() => addToCart(item)}
+                                            className="w-full bg-teal-600 p-2 rounded font-semibold hover:bg-teal-700 transition"
+                                        >
+                                            Add to Cart
+                                        </button>
+
+                                        <button
+                                            onClick={() => buyNow(item)}
+                                            className="w-full bg-teal-600 p-2 rounded font-semibold hover:bg-teal-700 transition"
+                                        >
+                                            Buy Now
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
                         ))}

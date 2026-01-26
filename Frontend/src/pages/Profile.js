@@ -57,9 +57,7 @@ const Profile = () => {
                         <div className="mb-4">
                             <strong className="text-teal-400">Address:</strong> <span className="text-orange-400">{user.address.houseNo}, {user.address.area}, {user.address.city}</span>
                         </div>
-                        <div className="mb-4">
-                            <strong className="text-teal-400">State:</strong> <span className="text-orange-400">{user.state}</span>
-                        </div>
+                        
                         {/* Add more fields as needed */}
                     </div>
                 ) : (

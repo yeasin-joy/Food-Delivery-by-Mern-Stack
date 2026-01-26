@@ -1,61 +1,108 @@
 import React, { useState } from 'react';
 import axios from 'axios';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 
 function Login() {
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
+    const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
 
-    const handleLogin = async (event) => {
-        event.preventDefault();
+    const handleLogin = async (e) => {
+        e.preventDefault();
         try {
-            const response = await axios.post('http://localhost:3001/login', { username, password });
-            const token = response.data.token;
-            localStorage.setItem('token', token); // Store token in localStorage
-            alert('Login successful');
-            setUsername('');
-            setPassword('');
-            navigate('/'); // Navigate to home or dashboard page
+            setLoading(true);
+
+            const response = await axios.post(
+                'http://localhost:3001/login',
+                { username, password }
+            );
+
+            localStorage.setItem('token', response.data.token);
+
+            alert('Login successful 🎉');
+            navigate('/');
             window.location.reload();
-            localStorage.setItem('token', token)
+
         } catch (error) {
             console.error('Login Error', error);
-            alert('Login failed. Please check your credentials.');
+            alert('Invalid username or password');
+        } finally {
+            setLoading(false);
         }
     };
 
     return (
-        <div className='w-full h-screen flex'>
-            <div className='w-[100%] h-[100%] bg-[#1a1a1a] text-white flex justify-center items-center'>
-                <form className='text-center border rounded-lg w-[600px] h-[400px] p-9' onSubmit={handleLogin}>
-                    <label>Username</label>
-                    <br />
+        <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-900 via-gray-800 to-black text-white px-4">
+
+            <div className="w-full max-w-md bg-gray-800/90 backdrop-blur-md p-8 rounded-2xl shadow-2xl border border-gray-700">
+
+                {/* HEADER */}
+                <h2 className="text-3xl font-bold text-center text-teal-400 mb-2">
+                    Welcome Back
+                </h2>
+                <p className="text-center text-gray-400 mb-6 text-sm">
+                    Login to continue ordering delicious food 🍔
+                </p>
+
+                {/* FORM */}
+                <form onSubmit={handleLogin} className="space-y-5">
+
                     <input
-                        className='w-[400px] h-[40px] rounded-xl bg-zinc-700 p-2'
-                        type='text'
-                        placeholder='Username'
+                        type="text"
+                        placeholder="Username"
+                        className="input-field"
                         value={username}
                         onChange={(e) => setUsername(e.target.value)}
+                        required
                     />
-                    <br />
-                    <br />
-                    <label>Password</label>
-                    <br />
+
                     <input
-                        className='w-[400px] h-[40px] rounded-xl bg-zinc-700 p-2'
-                        type='password'
-                        placeholder='Password'
+                        type="password"
+                        placeholder="Password"
+                        className="input-field"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
+                        required
                     />
-                    <br />
-                    <br />
-                    <button className='w-[200px] h-[50px] border hover:bg-teal-900' type='submit'>
-                        Login
+
+                    <button
+                        type="submit"
+                        disabled={loading}
+                        className="w-full bg-teal-600 hover:bg-teal-700 p-3 rounded-xl font-semibold transition shadow-lg disabled:opacity-50"
+                    >
+                        {loading ? 'Logging in...' : 'Login'}
                     </button>
                 </form>
+
+                {/* FOOTER */}
+                <p className="text-center text-sm text-gray-400 mt-6">
+                    Don’t have an account?{' '}
+                    <Link
+                        to="/signup"
+                        className="text-teal-400 hover:underline"
+                    >
+                        Sign Up
+                    </Link>
+                </p>
             </div>
+
+            {/* Shared input styling */}
+            <style>{`
+                .input-field {
+                    width: 100%;
+                    padding: 0.75rem;
+                    background-color: #374151;
+                    border-radius: 0.75rem;
+                    outline: none;
+                    color: white;
+                    border: 1px solid #4b5563;
+                }
+                .input-field:focus {
+                    border-color: #14b8a6;
+                    box-shadow: 0 0 0 1px #14b8a6;
+                }
+            `}</style>
         </div>
     );
 }
